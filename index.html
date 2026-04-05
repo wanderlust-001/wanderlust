@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双语例句收集器 | 英专生作品集</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-6">
+    <div class="max-w-3xl mx-auto">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">📚 双语例句收集器</h1>
+        <p class="text-gray-500 mb-6">保存你喜欢的英文句子和中文翻译，数据自动保存在浏览器中</p>
+
+        <!-- 输入区域 -->
+        <div class="bg-white rounded-lg shadow p-5 mb-6">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">英文例句</label>
+                <textarea id="englishInput" rows="3" class="w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="The only limit is your imagination."></textarea>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">中文翻译</label>
+                <input type="text" id="chineseInput" class="w-full border border-gray-300 rounded-md p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="唯一的限制是你的想象力。">
+            </div>
+            <button id="saveBtn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition">💾 保存例句</button>
+            <button id="exportBtn" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition ml-2">📎 导出语料</button>
+        </div>
+
+        <!-- 例句列表 -->
+        <div class="bg-white rounded-lg shadow p-5">
+            <h2 class="text-xl font-semibold text-gray-800 mb-3">📖 我的语料库</h2>
+            <div id="sentenceList" class="space-y-3">
+                <!-- 动态插入例句 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 加载已保存的例句
+        let sentences = JSON.parse(localStorage.getItem('bilingual_sentences')) || [];
+
+        function renderList() {
+            const container = document.getElementById('sentenceList');
+            if (sentences.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-4">暂无例句，添加一条吧~</p>';
+                return;
+            }
+            container.innerHTML = sentences.map((item, index) => `
+                <div class="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <p class="text-gray-800 font-medium">${escapeHtml(item.english)}</p>
+                            <p class="text-gray-500 text-sm mt-1">${escapeHtml(item.chinese)}</p>
+                        </div>
+                        <button onclick="deleteSentence(${index})" class="text-red-500 hover:text-red-700 text-sm ml-3">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function deleteSentence(index) {
+            sentences.splice(index, 1);
+            localStorage.setItem('bilingual_sentences', JSON.stringify(sentences));
+            renderList();
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const english = document.getElementById('englishInput').value.trim();
+            const chinese = document.getElementById('chineseInput').value.trim();
+            if (!english || !chinese) {
+                alert('请填写英文例句和中文翻译');
+                return;
+            }
+            sentences.unshift({ english, chinese });
+            localStorage.setItem('bilingual_sentences', JSON.stringify(sentences));
+            document.getElementById('englishInput').value = '';
+            document.getElementById('chineseInput').value = '';
+            renderList();
+        });
+document.getElementById('exportBtn').addEventListener('click', () => {
+    const data = JSON.stringify(sentences, null, 2);
+    const blob = new Blob([data], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my_corpus.json';
+    a.click();
+    URL.revokeObjectURL(url);
+});
+        renderList();
+    </script>
+</body>
+</html>
